@@ -1,0 +1,150 @@
+using System;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using UnityEngine;
+
+public class UDPReceiver : MonoBehaviour
+{
+    [Header("Configuración de red")]
+    public int port = 5052;
+    public bool printToConsole = true;
+
+
+    private UdpClient udpClient;
+    private Thread receiveThread;
+    private bool isRunning = false;
+
+    private readonly object dataLock = new object();
+    private string latestData = "";
+    private bool hasNewData = false;
+
+    public TrackingData LatestTrackingData { get; private set; }
+    public event Action<TrackingData> OnDataReceived;
+
+    void Start()
+    {
+        StartReceiving();
+    }
+
+    private void StartReceiving()
+    {
+        try
+        {
+            udpClient = new UdpClient(port);
+            isRunning = true;
+
+            receiveThread = new Thread(ReceiveLoop);
+            receiveThread.IsBackground = true;
+            receiveThread.Start();
+
+            Debug.Log($"[UDP] Escuchando en el puerto {port}");
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[UDP] Error al abrir el puerto {port}: {e.Message}");
+        }
+    }
+
+    private void ReceiveLoop()
+    {
+        IPEndPoint remoteEndPoint = new IPEndPoint(IPAddress.Any, 0);
+
+        while (isRunning)
+        {
+            try
+            {
+                byte[] data = udpClient.Receive(ref remoteEndPoint);
+                string text = Encoding.UTF8.GetString(data);
+
+                lock (dataLock)
+                {
+                    latestData = text;
+                    hasNewData = true;
+                }
+            }
+            catch (SocketException)
+            {
+                // Se dispara normalmente al cerrar el socket en OnApplicationQuit
+                if (!isRunning) break;
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[UDP] Error en recepción: {e.Message}");
+            }
+        }
+    }
+
+    void Update()
+    {
+        string dataToProcess = null;
+
+        lock (dataLock)
+        {
+            if (hasNewData)
+            {
+                dataToProcess = latestData;
+                hasNewData = false;
+            }
+        }
+
+        if (dataToProcess != null)
+        {
+            if (printToConsole)
+                Debug.Log($"[UDP] Recibido: {dataToProcess}");
+
+            try
+            {
+                TrackingData parsedData = JsonUtility.FromJson<TrackingData>(dataToProcess);
+                LatestTrackingData = parsedData;
+
+                // Notifica a cualquier script suscrito
+                OnDataReceived?.Invoke(parsedData);
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[UDP] JSON inválido: {e.Message}");
+            }
+
+            // Aquí procesas tus datos (ej. JsonUtility.FromJson<TuClase>(dataToProcess))
+        }
+    }
+
+    void OnApplicationQuit()
+    {
+        StopReceiving();
+    }
+
+    void OnDestroy()
+    {
+        StopReceiving();
+    }
+
+    private void StopReceiving()
+    {
+        isRunning = false;
+
+        if (udpClient != null)
+        {
+            udpClient.Close();
+            udpClient = null;
+        }
+
+        if (receiveThread != null && receiveThread.IsAlive)
+        {
+            receiveThread.Join(100);
+            receiveThread = null;
+        }
+    }
+}
+
+
+[Serializable]
+public struct TrackingData
+{
+    public int frame;
+    public float x;
+    public float y;
+    public float z;
+}
