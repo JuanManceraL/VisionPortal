@@ -11,6 +11,8 @@ public class UDPReceiver : MonoBehaviour
     public int port = 5052;
     public bool printToConsole = true;
 
+    public bool conectado = false;
+    public Vector3 ultimaPosicion;
 
     private UdpClient udpClient;
     private Thread receiveThread;
@@ -38,6 +40,8 @@ public class UDPReceiver : MonoBehaviour
             receiveThread = new Thread(ReceiveLoop);
             receiveThread.IsBackground = true;
             receiveThread.Start();
+
+            conectado = true;
 
             Debug.Log($"[UDP] Escuchando en el puerto {port}");
         }
@@ -98,6 +102,7 @@ public class UDPReceiver : MonoBehaviour
             {
                 TrackingData parsedData = JsonUtility.FromJson<TrackingData>(dataToProcess);
                 LatestTrackingData = parsedData;
+                ultimaPosicion = new Vector3(LatestTrackingData.x, LatestTrackingData.y, LatestTrackingData.z) * 0.01f;
 
                 // Notifica a cualquier script suscrito
                 OnDataReceived?.Invoke(parsedData);

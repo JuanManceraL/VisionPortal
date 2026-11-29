@@ -13,7 +13,13 @@ public class OffAxisCamera : MonoBehaviour
 
     [Header("Entrada desde Python (en metros, relativa a la webcam)")]
     public UDPReceiver udpReceiver;
-    public Vector3 headPositionRaw = new Vector3(0f, 0f, -0.6f);
+    public Vector3 headPositionRaw = new Vector3(0f, 0f, 0.6f);
+
+    [Header("Conversión y ejes")]
+    [Tooltip("0.01 si Python envía centímetros, 1 si envía metros")]
+    public float unitScale = 0.01f;
+    public bool invertX = false;
+    public bool invertY = false;
 
     [Header("Suavizado")]
     [Range(1f, 30f)]
@@ -45,9 +51,11 @@ public class OffAxisCamera : MonoBehaviour
 
     private void HandleTrackingData(TrackingData data)
     {
-        // Ejemplo: mover este GameObject con las coordenadas recibidas
-        headPositionRaw = new Vector3(data.x*0.01f, data.y * 0.01f, data.z * 0.01f);
-        //transform.position = new Vector3(posicionOriginal.x - data.x * 0.01f, posicionOriginal.y - data.y * 0.01f, posicionOriginal.z - data.z * 0.01f);
+        float x = data.x * unitScale * (invertX ? -1f : 1f);
+        float y = data.y * unitScale * (invertY ? -1f : 1f);
+        float z = data.z * unitScale;
+
+        headPositionRaw = new Vector3(x, y, z);
     }
 
     void LateUpdate()
