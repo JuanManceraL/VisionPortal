@@ -23,7 +23,10 @@ public class UDPReceiver : MonoBehaviour
     private bool hasNewData = false;
 
     public TrackingData LatestTrackingData { get; private set; }
-    public event Action<TrackingData> OnDataReceived;
+    public event Action<TrackingData> OnDataReceived; // Rotacion / Gestos / Manos
+    public event Action<TrackingData> OnRotationReceived;
+    public event Action<TrackingData> OnGestureReceived;
+    public event Action<TrackingData> OnHandReceived;
 
     void Start()
     {
@@ -106,6 +109,21 @@ public class UDPReceiver : MonoBehaviour
 
                 // Notifica a cualquier script suscrito
                 OnDataReceived?.Invoke(parsedData);
+
+                if (LatestTrackingData.TieneRotacion)
+                {
+                    OnRotationReceived?.Invoke(parsedData);
+                }
+
+                if (LatestTrackingData.TieneManos)
+                {
+                    OnHandReceived?.Invoke(parsedData);
+                }
+
+                if (LatestTrackingData.TieneGestos)
+                {
+                    OnGestureReceived?.Invoke(parsedData);
+                }
             }
             catch (Exception e)
             {
@@ -145,11 +163,44 @@ public class UDPReceiver : MonoBehaviour
 }
 
 
-[Serializable]
-public struct TrackingData
+
+
+
+[System.Serializable]
+public struct GestoData
 {
+    public string mano;
+    public string gesto;
+    public string forma;
+}
+
+[System.Serializable]
+public struct ManoData
+{
+    public string mano;
+    public string forma;
+}
+
+[System.Serializable]
+public class TrackingData
+{
+    // Campos que siempre llegan
     public int frame;
     public float x;
     public float y;
     public float z;
+
+    // Campos opcionales: si no vienen en el JSON, se quedan en NaN
+    public float yaw = float.NaN;
+    public float pitch = float.NaN;
+    public float roll = float.NaN;
+
+    // Arreglos opcionales: si no vienen en el JSON, se quedan en null
+    public GestoData[] gestos;
+    public ManoData[] manos;
+
+    // Propiedades auxiliares para validar rápido
+    public bool TieneRotacion => !float.IsNaN(yaw) && !float.IsNaN(pitch) && !float.IsNaN(roll);
+    public bool TieneGestos => gestos != null && gestos.Length > 0;
+    public bool TieneManos => manos != null && manos.Length > 0;
 }
