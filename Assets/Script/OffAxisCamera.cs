@@ -28,10 +28,13 @@ public class OffAxisCamera : MonoBehaviour
     private Camera cam;
     private Vector3 smoothedHeadPos;
 
+    bool enableAxisCam;
+
     void Awake()
     {
         cam = GetComponent<Camera>();
         smoothedHeadPos = headPositionRaw + webcamOffset;
+        enableAxisCam = true;
     }
 
     void OnEnable()
@@ -60,6 +63,11 @@ public class OffAxisCamera : MonoBehaviour
 
     void LateUpdate()
     {
+        if (!enableAxisCam)
+        {
+            headPositionRaw = new Vector3(0, 0, 0.6f);
+        }
+
         // Aplicar offset de la webcam y suavizar para eliminar jitter del tracking
         Vector3 targetPos = headPositionRaw + webcamOffset;
         smoothedHeadPos = Vector3.Lerp(smoothedHeadPos, targetPos, Time.deltaTime * smoothSpeed);
@@ -84,6 +92,14 @@ public class OffAxisCamera : MonoBehaviour
 
         // Asignar la matriz de proyección asimétrica
         cam.projectionMatrix = Matrix4x4.Frustum(left, right, bottom, top, near, far);
+    }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Z))
+        {
+            enableAxisCam = !enableAxisCam;
+        }
     }
 
     /*

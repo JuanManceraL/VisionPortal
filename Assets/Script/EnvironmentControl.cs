@@ -94,7 +94,7 @@ public class EnvironmentControl : MonoBehaviour
 
     IEnumerator ApagarLuz()
     {
-        yield return new WaitForSeconds(4f);
+        yield return new WaitForSeconds(5f);
         luzIndice.SetActive(false);
     }
 }

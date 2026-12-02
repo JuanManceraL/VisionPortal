@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using UnityEngine;
+using TMPro;
 
 public class UDPReceiver : MonoBehaviour
 {
@@ -28,9 +29,16 @@ public class UDPReceiver : MonoBehaviour
     public event Action<TrackingData> OnGestureReceived;
     public event Action<TrackingData> OnHandReceived;
 
+    [Header("Menu Inicio / Debug")]
+    bool iniciado;
+    public GameObject panelInicio;
+    [SerializeField] TextMeshProUGUI textDebug;
+
     void Start()
     {
+        iniciado = false;
         StartReceiving();
+        panelInicio.SetActive(true);
     }
 
     private void StartReceiving()
@@ -98,6 +106,12 @@ public class UDPReceiver : MonoBehaviour
 
         if (dataToProcess != null)
         {
+            if (!iniciado)
+            {
+                textDebug.text = $"Conectado Puerto: {port}";
+                textDebug.color = Color.green;
+            }
+
             if (printToConsole)
                 Debug.Log($"[UDP] Recibido: {dataToProcess}");
 
@@ -132,6 +146,19 @@ public class UDPReceiver : MonoBehaviour
 
             // Aquí procesas tus datos (ej. JsonUtility.FromJson<TuClase>(dataToProcess))
         }
+
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            Application.Quit();
+        }
+
+        if (Input.GetKeyDown(KeyCode.P))
+        {
+            if (!iniciado)
+            {
+                IniciarVentana();
+            }
+        }
     }
 
     void OnApplicationQuit()
@@ -159,6 +186,12 @@ public class UDPReceiver : MonoBehaviour
             receiveThread.Join(100);
             receiveThread = null;
         }
+    }
+
+    public void IniciarVentana()
+    {
+        panelInicio.SetActive(false);
+        iniciado = false;
     }
 }
 

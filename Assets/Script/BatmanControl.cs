@@ -3,6 +3,8 @@ using UnityEngine;
 public class BatmanControl : MonoBehaviour
 {
     Animator anim;
+    Vector3 posicionInicial;
+    Quaternion rotacionInicial;
 
     public GestualManager gestual;
 
@@ -10,6 +12,8 @@ public class BatmanControl : MonoBehaviour
     void Start()
     {
         anim = transform.GetComponent<Animator>();
+        posicionInicial = transform.position;
+        rotacionInicial = transform.rotation;
     }
 
     private void OnEnable()
@@ -26,6 +30,9 @@ public class BatmanControl : MonoBehaviour
 
     private void AplicarAnimacion(int id)
     {
+        transform.position = posicionInicial;
+        transform.rotation = rotacionInicial;
+
         switch (id)
         {
             case 0:
